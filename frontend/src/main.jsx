@@ -234,8 +234,8 @@ function installEngineConnection() {
  panel.setAttribute("aria-label","Analysis engine");
  panel.style.cssText="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:12px auto;padding:12px 16px;max-width:1200px;border:1px solid #52685c;border-radius:10px;background:#202a26;color:#f1f5f3;font-family:system-ui";
  const label=document.createElement("strong");label.setAttribute("role","status");label.setAttribute("aria-live","polite");label.textContent="Analysis engine";
- const button=document.createElement("button");button.type="button";button.textContent="Start engine";button.style.cssText="padding:8px 14px;border:0;border-radius:7px;background:#a4c5af;color:#17231d;font-weight:600;cursor:pointer";
- panel.append(label,button);document.body.prepend(panel);
+ const button=document.createElement("button");button.type="button";button.textContent="Start backend";button.style.cssText="padding:8px 14px;border:0;border-radius:7px;background:#a4c5af;color:#17231d;font-weight:600;cursor:pointer";
+ const direct=document.createElement("a");direct.href=API+"/health";direct.target="_blank";direct.rel="noopener noreferrer";direct.textContent="Open backend ↗";direct.style.cssText="color:#a4c5af;text-decoration:underline";panel.append(label,direct,button);document.body.prepend(panel);
  button.addEventListener("click",async()=>{
   if(button.disabled)return;
   button.disabled=true;label.textContent="Connecting to analysis engine…";button.textContent="Connecting…";
