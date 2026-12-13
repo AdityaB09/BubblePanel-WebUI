@@ -149,7 +149,7 @@ function renderOutputs(result) {
 
 async function init() {
   // backend status
-  try { const st = await getStatus(); setStatus(!!st.ok); } catch { setStatus(false); }
+  void getStatus().then(st=>setStatus(!!st.ok)).catch(()=>setStatus(false));
   // presets
   els.presets.innerHTML = "";
   Object.keys(PRESETS).forEach((label) => {
@@ -231,26 +231,30 @@ async function init() {
 
 function installEngineConnection() {
  const panel=document.createElement("section");
- panel.setAttribute("aria-label","Analysis engine");
- panel.style.cssText="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:12px auto;padding:12px 16px;max-width:1200px;border:1px solid #52685c;border-radius:10px;background:#202a26;color:#f1f5f3;font-family:system-ui";
- const label=document.createElement("strong");label.setAttribute("role","status");label.setAttribute("aria-live","polite");label.textContent="Analysis engine";
- const button=document.createElement("button");button.type="button";button.textContent="Start backend";button.style.cssText="padding:8px 14px;border:0;border-radius:7px;background:#a4c5af;color:#17231d;font-weight:600;cursor:pointer";
- const direct=document.createElement("a");direct.href=API+"/health";direct.target="_blank";direct.rel="noopener noreferrer";direct.textContent="Open backend ↗";direct.style.cssText="color:#a4c5af;text-decoration:underline";panel.append(label,direct,button);document.body.prepend(panel);
- button.addEventListener("click",async()=>{
-  if(button.disabled)return;
-  button.disabled=true;label.textContent="Connecting to analysis engine…";button.textContent="Connecting…";
-  const deadline=Date.now()+120000;
-  while(Date.now()<deadline){
-   const c=new AbortController(),timer=setTimeout(()=>c.abort(),15000);
-   try{
-    const r=await fetch(API+"/status",{signal:c.signal,cache:"no-store"});if(!r.ok)throw Error("Not ready");
-    const j=await r.json();if(j.ok!==true)throw Error("Not ready");
-    setStatus(true);label.textContent="Analysis engine connected";button.hidden=true;return;
-   }catch{await new Promise(resolve=>setTimeout(resolve,3500))}
-   finally{clearTimeout(timer)}
-  }
-  setStatus(false);label.textContent="Reconnect analysis engine";button.textContent="Retry";button.disabled=false;
- });
+ panel.setAttribute("aria-label","Backend connection");
+ panel.style.cssText="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:12px auto;padding:12px 16px;max-width:1200px;border:1px solid currentColor;border-radius:8px;background:transparent;color:inherit;font-family:inherit";
+ const label=document.createElement("strong");label.setAttribute("role","status");label.setAttribute("aria-live","polite");label.textContent="Checking backend…";
+ const button=document.createElement("button");button.type="button";button.textContent="Start backend";button.style.cssText="padding:8px 14px;border:1px solid currentColor;border-radius:7px;background:transparent;color:inherit;font-weight:600;cursor:pointer";
+ const direct=document.createElement("a");direct.href=API+"/health";direct.target="_blank";direct.rel="noopener noreferrer";direct.textContent="Open backend ↗";direct.style.cssText="color:inherit;text-decoration:underline";panel.append(label,direct,button);document.body.prepend(panel);
+ let busy=false;
+ async function probe(manual){
+  if(busy)return;busy=true;
+  const c=new AbortController(),timer=setTimeout(()=>c.abort(),manual?120000:12000);
+  if(manual){button.disabled=true;label.textContent="Starting backend…";button.textContent="Connecting…"}
+  try{
+   do{
+    try{
+     const r=await fetch(API+"/status",{signal:c.signal,cache:"no-store"});if(!r.ok)throw Error("Not ready");
+     const j=await r.json();if(j.ok!==true)throw Error("Not ready");
+     setStatus(true);label.textContent="Backend connected";button.hidden=true;return;
+    }catch{if(!manual||c.signal.aborted)break;await new Promise(r=>setTimeout(r,3000))}
+   }while(!c.signal.aborted);
+   setStatus(false);label.textContent="Analysis engine";button.hidden=false;button.textContent="Start backend";
+  }finally{clearTimeout(timer);busy=false;button.disabled=false}
+ }
+ button.addEventListener("click",()=>void probe(true));
+ window.addEventListener("focus",()=>void probe(false));
+ void probe(false);
 }
 installEngineConnection();
 init();
