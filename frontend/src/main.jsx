@@ -192,7 +192,7 @@ async function init() {
       els.inputPath.value = up.ui_path || up.path;
       collectRequest();
     } catch (err) {
-      els.outputs.innerHTML = `<pre class="err">${String(err?.message || err)}</pre>`;
+      els.outputs.textContent = String(err?.message || err);
     }
   });
 
@@ -217,7 +217,7 @@ async function init() {
         renderOutputs(res); // sync today
       }
     } catch (e) {
-      els.outputs.innerHTML = `<pre class="err">${String(e?.message || e)}</pre>`;
+      els.outputs.textContent = String(e?.message || e);
     } finally {
       els.runBtn.disabled = false;
     }
@@ -229,4 +229,28 @@ async function init() {
   document.getElementById("cmd").textContent = "(choose an image or set /app/uploads/ path, then click Run)";
 }
 
+function installEngineConnection() {
+ const panel=document.createElement("section");
+ panel.setAttribute("aria-label","Analysis engine");
+ panel.style.cssText="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:12px auto;padding:12px 16px;max-width:1200px;border:1px solid #52685c;border-radius:10px;background:#202a26;color:#f1f5f3;font-family:system-ui";
+ const label=document.createElement("strong");label.setAttribute("role","status");label.setAttribute("aria-live","polite");label.textContent="Analysis engine";
+ const button=document.createElement("button");button.type="button";button.textContent="Start engine";button.style.cssText="padding:8px 14px;border:0;border-radius:7px;background:#a4c5af;color:#17231d;font-weight:600;cursor:pointer";
+ panel.append(label,button);document.body.prepend(panel);
+ button.addEventListener("click",async()=>{
+  if(button.disabled)return;
+  button.disabled=true;label.textContent="Connecting to analysis engine…";button.textContent="Connecting…";
+  const deadline=Date.now()+120000;
+  while(Date.now()<deadline){
+   const c=new AbortController(),timer=setTimeout(()=>c.abort(),15000);
+   try{
+    const r=await fetch(API+"/status",{signal:c.signal,cache:"no-store"});if(!r.ok)throw Error("Not ready");
+    const j=await r.json();if(j.ok!==true)throw Error("Not ready");
+    setStatus(true);label.textContent="Analysis engine connected";button.hidden=true;return;
+   }catch{await new Promise(resolve=>setTimeout(resolve,3500))}
+   finally{clearTimeout(timer)}
+  }
+  setStatus(false);label.textContent="Reconnect analysis engine";button.textContent="Retry";button.disabled=false;
+ });
+}
+installEngineConnection();
 init();
